@@ -1,0 +1,20 @@
+// Sistemde kayıtlı öğrenciler
+// 6. öğrenci olarak kendi numaranızı buraya ekleyin!
+const STUDENTS = {
+  '234442001': 'Halil Arslan',
+  '234442003': 'Elif Karaca',
+  '234442006': 'Mert Yıldırım',
+  '234442007': 'Zeynep Aydın',
+  '234442011': 'Kerem Demir',
+  // 👇 KENDİ ÖĞRENCİ NUMARANIZI VE ADINIZI BURAYA YAZIN 👇
+  '234442000': 'Ad Soyad (Kendi Numaranız)'
+};
+
+function getStudentName(studentNo) {
+  if (studentNo === '000000000') return 'CEVAP ANAHTARI';
+  return STUDENTS[studentNo] || null;
+}
+
+function isRegisteredStudent(studentNo) {
+  return Object.prototype.hasOwnProperty.call(STUDENTS, studentNo);
+}

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <title>Optik Okuyucu</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- MASAÜSTÜ UYARISI -->
+  <div id="desktopNotice" class="desktop-notice hidden">
+    <div class="desktop-card">
+      <div class="desktop-icon">🖨️</div>
+      <h2>Optik Form Yazdırma</h2>
+      <p class="warning-text">
+        Diğer işlemlerin yapılabilmesi için uygulamanın mobil cihazdan açılması gerekir.
+      </p>
+      <a href="form.html" target="_blank" class="btn btn-primary">📄 Optik Formu Aç / Yazdır</a>
+    </div>
+  </div>
+
+  <!-- MOBİL UYGULAMA -->
+  <div id="mobileApp" class="mobile-app hidden">
+
+    <!-- ÜST BAR -->
+    <header class="topbar">
+      <div class="logo">
+        <span class="logo-icon">◎</span>
+        <span class="logo-text">Optik Okuyucu</span>
+      </div>
+      <div class="topbar-actions">
+        <label class="switch" title="Üç Aşamalı Doğrulama">
+          <input type="checkbox" id="tripleVerifySwitch" checked />
+          <span class="slider"></span>
+        </label>
+        <span class="switch-label">ÜÇ AŞAMALI DOĞRULAMA</span>
+      </div>
+    </header>
+
+    <!-- SEKMELER -->
+    <main class="tab-content">
+
+      <!-- ANAHTAR SEKMESİ -->
+      <section id="tab-key" class="tab active">
+        <div class="camera-container">
+          <video id="keyVideo" autoplay playsinline muted></video>
+          <canvas id="keyCanvas" class="overlay-canvas"></canvas>
+          <div id="keyGuide" class="guide-frame"></div>
+          <div id="keyTripleBadge" class="triple-badge hidden"></div>
+          <div id="keyFlashMsg" class="flash-msg hidden"></div>
+          <button id="keyFlashBtn" class="flash-btn" title="Fener">🔦</button>
+        </div>
+        <div class="panel">
+          <div id="keyStatus" class="status-box">Cevap anahtarı bekleniyor...</div>
+          <div id="keyPreview" class="key-preview hidden"></div>
+          <button id="deleteKeyBtn" class="btn btn-danger hidden">🗑️ Anahtarı Sil</button>
+        </div>
+      </section>
+
+      <!-- ÖĞRENCİ TARAMA SEKMESİ -->
+      <section id="tab-scan" class="tab">
+        <div class="camera-container">
+          <video id="scanVideo" autoplay playsinline muted></video>
+          <canvas id="scanCanvas" class="overlay-canvas"></canvas>
+          <div id="scanGuide" class="guide-frame"></div>
+          <div id="scanTripleBadge" class="triple-badge hidden"></div>
+          <div id="scanFlashMsg" class="flash-msg hidden"></div>
+          <button id="scanFlashBtn" class="flash-btn" title="Fener">🔦</button>
+        </div>
+        <div class="panel">
+          <div id="scanStatus" class="status-box">Form bekleniyor...</div>
+        </div>
+      </section>
+
+      <!-- SONUÇLAR SEKMESİ -->
+      <section id="tab-results" class="tab">
+        <div class="results-header">
+          <h2>📊 Sonuçlar</h2>
+          <div class="results-actions">
+            <button id="exportCsvBtn" class="btn btn-primary btn-sm">⬇️ CSV İndir</button>
+            <button id="clearResultsBtn" class="btn btn-danger btn-sm">🗑️ Temizle</button>
+          </div>
+        </div>
+        <div id="resultsList" class="results-list"></div>
+      </section>
+
+    </main>
+
+    <!-- ALT SEKMELER -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="key">
+        <span class="nav-icon">🔑</span>
+        <span class="nav-label">Anahtar</span>
+      </button>
+      <button class="nav-btn" data-tab="scan">
+        <span class="nav-icon">📷</span>
+        <span class="nav-label">Öğrenci Tarama</span>
+      </button>
+      <button class="nav-btn" data-tab="results">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Sonuçlar</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- POPUP / MODAL -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div id="modalBox" class="modal-box">
+      <div id="modalIcon" class="modal-icon">ℹ️</div>
+      <h3 id="modalTitle">Başlık</h3>
+      <p id="modalMessage">Mesaj</p>
+      <div id="modalInputWrap" class="modal-input-wrap hidden">
+        <input type="text" id="modalInput" placeholder="Öğrenci Adı Soyadı" />
+      </div>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="js/students.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/imageProcessing.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

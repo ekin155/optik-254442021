@@ -1,0 +1,129 @@
+/* ============================================================
+   GÖRÜNTÜ İŞLEME MODÜLÜ
+   - Gri tonlama
+   - Adaptif eşikleme
+   - Bağlantılı bileşen analizi (köşe işaretleri)
+   - Homografi ile perspektif düzeltme
+   - Baloncuk doluluk analizi
+   ============================================================ */
+
+class ImageProcessor {
+  constructor() {
+    // Standart optik form (form.html) yerleşimine göre normalize koordinatlar.
+    // Bu değerler form.html'deki yerleşimle uyumlu olacak şekilde ayarlanmalıdır.
+    // Form: A4 dikey ~ 794 x 1123 px (96dpi)
+    this.FORM_W = 794;
+    this.FORM_H = 1123;
+  }
+
+  /* ---- 1. GRI TONLAMA ---- */
+  toGrayscale(imageData) {
+    const { data, width, height } = imageData;
+    const gray = new Uint8ClampedArray(width * height);
+    for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+      gray[j] = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) | 0;
+    }
+    return { gray, width, height };
+  }
+
+  /* ---- 2. OTSU EŞİKLEME ---- */
+  otsuThreshold(gray) {
+    const hist = new Array(256).fill(0);
+    for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
+    const total = gray.length;
+    let sum = 0;
+    for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let sumB = 0, wB = 0, max = 0, threshold = 0;
+    for (let i = 0; i < 256; i++) {
+      wB += hist[i];
+      if (wB === 0) continue;
+      const wF = total - wB;
+      if (wF === 0) break;
+      sumB += i * hist[i];
+      const mB = sumB / wB;
+      const mF = (sum - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > max) { max = between; threshold = i; }
+    }
+    return threshold;
+  }
+
+  /* ---- 3. İKİLİ EŞİKLEME ---- */
+  toBinary(gray, thresh) {
+    const bin = new Uint8Array(gray.length);
+    for (let i = 0; i < gray.length; i++) {
+      bin[i] = gray[i] < thresh ? 1 : 0; // 1 = siyah, 0 = beyaz
+    }
+    return bin;
+  }
+
+  /* ---- 4. BAĞLANTILI BİLEŞEN ANALİZİ ---- */
+  connectedComponents(bin, width, height) {
+    const labels = new Int32Array(width * height).fill(-1);
+    const comps = [];
+    const stack = [];
+    let currentLabel = 0;
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const idx = y * width + x;
+        if (bin[idx] === 1 && labels[idx] === -1) {
+          stack.push([x, y]);
+          labels[idx] = currentLabel;
+          let minX = x, maxX = x, minY = y, maxY = y, area = 0, sumX = 0, sumY = 0;
+          while (stack.length) {
+            const [cx, cy] = stack.pop();
+            area++;
+            sumX += cx; sumY += cy;
+            if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+            // 4-komşuluk
+            const neigh = [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]];
+            for (const [nx, ny] of neigh) {
+              if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                const nIdx = ny * width + nx;
+                if (bin[nIdx] === 1 && labels[nIdx] === -1) {
+                  labels[nIdx] = currentLabel;
+                  stack.push([nx, ny]);
+                }
+              }
+            }
+          }
+          comps.push({
+            label: currentLabel,
+            area,
+            minX, maxX, minY, maxY,
+            cx: sumX / area, cy: sumY / area,
+            w: maxX - minX + 1, h: maxY - minY + 1
+          });
+          currentLabel++;
+        }
+      }
+    }
+    return { comps, labels };
+  }
+
+  /* ---- 5. KÖŞE İŞARETLERİNİ BULMA ---- */
+  findCornerMarkers(comps, width, height) {
+    // Köşe işaretleri: belirgin büyüklükte (kenar uzunluğu ~ form genişliğinin %3-8'i)
+    // içi boş kare/daire olduğu için alan/çevre oranı düşüktür (çevre kutusu büyük, alan küçük).
+    const minSide = Math.min(width, height) * 0.025;
+    const maxSide = Math.min(width, height) * 0.12;
+
+    const candidates = comps.filter((c) => {
+      if (c.w < minSide || c.h < minSide) return false;
+      if (c.w > maxSide || c.h > maxSide) return false;
+      const aspect = c.w / c.h;
+      if (aspect < 0.7 || aspect > 1.4) return false;
+      // İçi boş olma kontrolü: alan, çevre kutusunun alanına göre küçük olmalı
+      const bboxArea = c.w * c.h;
+      const fillRatio = c.area / bboxArea;
+      return fillRatio > 0.08 && fillRatio < 0.45; // içi boş
+    });
+
+    if (candidates.length < 4) return null;
+
+    // 4 köşeye en yakın 4 adayı seç
+    // Görüntünün 4 köşesi:
+    const corners = [
+      { x: 0, y: 0, name: 'TL'
